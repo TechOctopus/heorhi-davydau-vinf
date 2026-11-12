@@ -61,3 +61,25 @@ for two term weights:
   specific when few artists use it, however many works a prolific artist has.
 
 Rebuild the index after every `extract`; document ids are `artworks.tsv` rows.
+
+## Spark (`data/spark/`)
+
+Official `apache/spark:4.3.0` image, 9 GB memory limit. Run `spark-extract`, `wiki`, `join` in this order:
+
+```bash
+curl -L -C - --create-dirs -o data/wiki/enwiki-20261001-pages-articles.xml.bz2 \
+  https://dumps.wikimedia.org/enwiki/20261001/enwiki-20261001-pages-articles.xml.bz2
+docker build -t vinf-spark .
+docker run --rm --memory=9g --memory-swap=9g --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v /etc/passwd:/etc/passwd:ro -v "$PWD/data:/app/data" vinf-spark join
+```
+
+| Output | Content |
+|---|---|
+| `artworks/` | same rows as `artworks.tsv` |
+| `wiki/redirects/` | all redirects of the dump |
+| `wiki/pages/` | parsed candidate articles (`src/wiki.py`) |
+| `wiki/links/` | Wikipedia page of every artist, artwork, style and museum |
+| `artworks_wiki/` | artwork records + Wikipedia attributes |
+
+Outputs are directories of `part-*` files with headerless TSV.
