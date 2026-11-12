@@ -1,66 +1,44 @@
 # heorhi davydau vinf project
 
-Paintings search engine (FIIT STU, VINF)
+Paintings search engine over WikiArt and English Wikipedia (FIIT STU, VINF)
 
 ## Run
 
 ```bash
-uv sync --locked                                       # install dependencies
-nohup uv run src/main.py crawl >> data/crawl.log 2>&1 &  # crawl in the background; rerun to resume
-tail -f data/crawl.log                                 # follow the log
-uv run src/main.py extract                             # artwork records -> data/artworks.tsv
-uv run src/main.py index                               # inverted index -> data/index/
-uv run src/main.py search van gogh sunflowers          # top 10 with both idf methods
-uv run src/main.py stats                               # crawl, record and index statistics
-uv run src/main.py tokens                              # tiktoken token counts (about 15 min)
-uv run python -m unittest discover -s tests -v         # extractor tests on 25 saved pages
+uv sync --locked                                         # install dependencies
+nohup uv run src/main.py crawl >> data/crawl.log 2>&1 &  # crawl; rerun to resume
+uv run src/main.py extract                               # pages -> data/artworks.tsv
+uv run src/main.py index                                 # own index -> data/index/
+uv run src/main.py search van gogh sunflowers            # top 10 by idf and iaf
+uv run src/main.py stats                                 # crawl and index statistics
+uv run src/main.py tokens                                # tiktoken counts (~15 min)
+uv run python -m unittest discover -s tests -v           # extractor tests
 ```
 
-The crawl starts from the WikiArt artist lists in `SEEDS` (`src/crawler.py`):
-popular artists and the Impressionism, Post-Impressionism, Realism and
-Romanticism movements.
-Stop it with `kill <PID>` or Ctrl+C; the same command continues where it stopped.
+Spark and Lucene run in Docker, see below.
 
-## Crawl output (`data/wikiart/`)
+## Crawl (`data/wikiart/`)
 
-| File | Content |
-|---|---|
-| `frontier.txt` | Every discovered URL in discovery order (append-only) |
-| `pages.tsv` | One metadata row per processed URL (append-only) |
-| `artists.txt` | Artists found on the seed lists (append-only) |
-| `raw/*.html` | Unchanged HTML, named by SHA-256 of the URL |
-| `summary.json` | Statistics regenerated from the logs |
-
-The queue is `frontier.txt` minus URLs already in `pages.tsv`.
-
-## Extracted records (`data/artworks.tsv`)
-
-`extract` reads every saved artwork page and writes one TSV row per page with
-regular expressions (`src/extractor.py`): title, artist and their Wikipedia
-link, original title, date with years and place, style, genre, media, location,
-dimensions, period, series, theme, tags, the artwork's Wikipedia link and
-description. Fields missing on a page stay empty. The tests compare the output
-for the pages in `tests/pages/` with `tests/pages/expected.tsv`.
-
-## Index and search (`data/index/`)
-
-`index` turns every `artworks.tsv` row into a document of words from its text
-fields (lowercase, without diacritics) and writes our own inverted index:
+Starts from the WikiArt artist lists in `SEEDS` (`src/crawler.py`). Ctrl+C stops it; the same command continues.
 
 | File | Content |
 |---|---|
-| `postings.tsv` | `term`, `df` (documents), `af` (artists), postings `doc:tf ...` |
-| `documents.tsv` | `doc` (row in `artworks.tsv`), `url`, Euclidean length of the `1 + log10 tf` vector |
+| `frontier.txt` | discovered URLs (append-only) |
+| `pages.tsv` | one row per fetched URL (append-only) |
+| `artists.txt` | artists from the seed lists |
+| `raw/*.html` | raw HTML, named by SHA-256 of the URL |
+| `summary.json` | statistics |
 
-`search` scores documents as in lecture 06: query weight `tf × idf`, document
-weight `(1 + log10 tf) / length`, score = sum over query terms. It prints the top 10
-for two term weights:
+## Records and own index
 
-- `idf = log10(N / df)`: the classic inverse document frequency, N = documents;
-- `iaf = log10(A / af)`: inverse artist frequency, A = artists. A word is
-  specific when few artists use it, however many works a prolific artist has.
+`extract` writes one row per artwork page to `data/artworks.tsv`, fields found with regexes
+(`src/extractor.py`). Tests compare `tests/pages/` with `tests/pages/expected.tsv`.
 
-Rebuild the index after every `extract`; document ids are `artworks.tsv` rows.
+`index` writes `data/index/postings.tsv` (term, df, af, `doc:tf`) and `documents.tsv`
+(url, vector length); rebuild it after `extract`. `search` ranks by tf-idf (lecture 06) with two weights:
+
+- `idf = log10(N / df)`, N = documents;
+- `iaf = log10(A / af)`, A = artists: a word is specific when few artists use it.
 
 ## Spark (`data/spark/`)
 
