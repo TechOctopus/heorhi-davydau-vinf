@@ -19,11 +19,6 @@ STYLE_SUFFIXES = [" (art movement)", " (movement)", " (arts)", " (art)", " (pain
 PERSON = r"(^|, )(\d+ births|Living people)(,|$)"
 ARTWORK_INFOBOX = r"^(artwork|painting|sculpture|art)(/|$)"
 ARTWORK_CATEGORY = r"(?i)paintings|artworks|sculptures|drawings|frescoes|altarpieces|portraits"
-# Wikipedia attributes added to every artwork record by join.
-JOINED_FIELDS = FIELDS + ["artist_wiki", "artist_birth_date", "artist_birth_year", "artist_birth_place",
-                          "artist_death_year", "artist_description", "artist_movement", "artist_categories",
-                          "artist_abstract", "artwork_wiki", "artwork_abstract", "style_wiki", "museum_wiki",
-                          "museum_location"]
 
 
 def session(name):
@@ -213,8 +208,8 @@ def spark_join(artworks=SPARK / "artworks", wiki_dir=WIKI, target=SPARK / "artwo
               .join(linked("museum", "location", ["location"]), "location", "left")
               .join(styles, "url", "left")
               .orderBy("url"))
-    write_tsv(joined, target, JOINED_FIELDS)
-    result = read_tsv(spark, target, JOINED_FIELDS)
+    write_tsv(joined, target, wiki.JOINED_FIELDS)
+    result = read_tsv(spark, target, wiki.JOINED_FIELDS)
     summary = {
         "artworks": result.count(),
         "unique_wiki_pages": links.select("page").distinct().count(),

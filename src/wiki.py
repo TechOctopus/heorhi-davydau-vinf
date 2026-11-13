@@ -2,9 +2,15 @@ import html
 import re
 from urllib.parse import unquote
 
+from extractor import FIELDS as ARTWORK_FIELDS
+
 FIELDS = ["title", "infobox", "description", "birth_date", "birth_year", "birth_place", "death_date",
           "death_year", "death_place", "movement", "location", "years_active", "categories", "abstract",
           "disambiguation"]
+JOINED_FIELDS = ARTWORK_FIELDS + ["artist_wiki", "artist_birth_date", "artist_birth_year", "artist_birth_place",
+                                  "artist_death_year", "artist_description", "artist_movement",
+                                  "artist_categories", "artist_abstract", "artwork_wiki", "artwork_abstract",
+                                  "style_wiki", "museum_wiki", "museum_location"]
 # Infobox parameters of artists, artworks, museums and art movements -> our fields.
 PARAMS = {"birth_date": "birth_date", "birth_place": "birth_place", "death_date": "death_date",
           "death_place": "death_place", "movement": "movement", "location": "location", "museum": "location",
