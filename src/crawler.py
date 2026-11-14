@@ -12,7 +12,10 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
-import requests
+try:
+    import requests
+except ImportError:  # not in the PyLucene container; only crawl needs it
+    requests = None
 
 BASE_URL = "https://www.wikiart.org"
 USER_AGENT = (
