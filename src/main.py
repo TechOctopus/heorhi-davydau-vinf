@@ -9,7 +9,7 @@ from crawler import CrawlStopped
 COMMANDS = {"crawl": ("crawler", "crawl"), "stats": ("stats", "corpus_stats"), "extract": ("extractor", "extract"),
             "index": ("indexer", "build_index"), "tokens": ("stats", "count_tokens"),
             "spark-extract": ("spark_jobs", "spark_extract"), "wiki": ("spark_jobs", "spark_wiki"),
-            "join": ("spark_jobs", "spark_join")}
+            "join": ("spark_jobs", "spark_join"), "lucene-index": ("lucene_index", "build_lucene_index")}
 SEARCHES = {"search": ("indexer", "search")}
 
 
