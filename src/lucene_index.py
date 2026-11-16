@@ -3,6 +3,7 @@ import time
 import lucene
 
 from crawler import DATA, read_lines
+from indexer import TEXT_FIELDS
 from wiki import JOINED_FIELDS
 
 JOINED = DATA.parent / "spark" / "artworks_wiki"
@@ -15,6 +16,7 @@ KEYWORD = ["url", "artist_id", "style", "genre", "media", "artist_wiki", "style_
 LISTS = {"style", "genre", "media", "style_wiki"}
 INTS = ["year_from", "year_to", "artist_birth_year", "artist_death_year"]
 STORED = ["artist_wikipedia", "date", "dimensions", "wikipedia", "artist_birth_date", "artwork_wiki"]
+ALL = TEXT_FIELDS + ["artwork_abstract"]
 
 
 def start_vm():
@@ -59,6 +61,7 @@ def document(record, normalize):
     for field in TEXT:
         if record[field]:
             doc.add(Field(field, record[field], TextField.TYPE_STORED))
+    doc.add(Field("all", " ".join(record[field] for field in ALL), TextField.TYPE_NOT_STORED))
     for field in KEYWORD:
         if record[field]:
             doc.add(StoredField(field, record[field]))
