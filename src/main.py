@@ -10,7 +10,7 @@ COMMANDS = {"crawl": ("crawler", "crawl"), "stats": ("stats", "corpus_stats"), "
             "index": ("indexer", "build_index"), "tokens": ("stats", "count_tokens"),
             "spark-extract": ("spark_jobs", "spark_extract"), "wiki": ("spark_jobs", "spark_wiki"),
             "join": ("spark_jobs", "spark_join"), "lucene-index": ("lucene_index", "build_lucene_index")}
-SEARCHES = {"search": ("indexer", "search")}
+SEARCHES = {"search": ("indexer", "search"), "lucene-search": ("lucene_index", "lucene_search")}
 
 
 def main():
