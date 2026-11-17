@@ -105,13 +105,23 @@ def build_lucene_index(source=JOINED, target=LUCENE_INDEX):
 
 
 def query_parser(words):
+    from java.lang import Integer
+    from java.text import NumberFormat
+    from java.util import HashMap, Locale
     from org.apache.lucene.queryparser.flexible.standard import StandardQueryParser
-    from org.apache.lucene.queryparser.flexible.standard.config import StandardQueryConfigHandler
+    from org.apache.lucene.queryparser.flexible.standard.config import PointsConfig, StandardQueryConfigHandler
 
     parser = StandardQueryParser(words)
     # setMultiFields(CharSequence[]) cannot be called through JCC.
     parser.getQueryConfigHandler().set(StandardQueryConfigHandler.ConfigurationKeys.MULTI_FIELDS,
                                        lucene.JArray("string")(DEFAULT_FIELDS))
+    # Without points config, year_from:[1850 TO 1900] would compare numbers as text.
+    number = NumberFormat.getIntegerInstance(Locale.ROOT)
+    number.setGroupingUsed(False)
+    points = HashMap()
+    for field in INTS:
+        points.put(field, PointsConfig(number, Integer.class_))
+    parser.setPointsConfigMap(points)
     return parser
 
 
