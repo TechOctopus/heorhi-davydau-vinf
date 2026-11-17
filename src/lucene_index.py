@@ -139,7 +139,7 @@ def lucene_search(query, index=LUCENE_INDEX, limit=10):
     started = time.perf_counter()
     parsed = query_parser(analyzer()).parse(query, None)
     found = searcher.search(parsed, limit)
-    total = found.totalHits
+    total = searcher.count(parsed)  # found.totalHits stops counting at 1000
     milliseconds = (time.perf_counter() - started) * 1000
     stored = searcher.storedFields()
     lines = [f"Query: {query}", f"Lucene: {parsed}",
