@@ -61,3 +61,22 @@ docker run --rm --memory=9g --memory-swap=9g --user "$(id -u):$(id -g)" -e HOME=
 | `artworks_wiki/` | artwork records + Wikipedia attributes |
 
 Outputs are directories of `part-*` files with headerless TSV.
+
+## Lucene (`data/lucene/`)
+
+Named `coady/pylucene` container with the repository mounted:
+
+```bash
+docker run -it --name pylucene --memory=4g --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v /etc/passwd:/etc/passwd:ro -v "$PWD":/app -w /app coady/pylucene bash
+docker start -i pylucene                     # next time
+python src/main.py lucene-index              # artworks_wiki -> data/lucene/
+python src/main.py lucene-search 'artist:"vincent van gogh" AND sunflowers'
+```
+
+Fields (`src/lucene_index.py`): text (`title`, `tags`, `artist_birth_place`, …), exact values
+(`style`, `genre`, `museum_wiki`, …) and numbers (`year_from`, `year_to`, `artist_birth_year`, …).
+Words without a field search `all` (the text of the old index), `style` and `genre`.
+
+Queries: `AND`/`OR`/`NOT`, `field:value`, `"phrase"`, `"woman umbrella"~3`,
+`year_from:[1850 TO 1900]`, `artist:gaugin~1`, `sunflow*`.
