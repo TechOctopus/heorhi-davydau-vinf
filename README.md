@@ -10,6 +10,7 @@ nohup uv run src/main.py crawl >> data/crawl.log 2>&1 &  # crawl; rerun to resum
 uv run src/main.py extract                               # pages -> data/artworks.tsv
 uv run src/main.py index                                 # own index -> data/index/
 uv run src/main.py search van gogh sunflowers            # top 10 by idf and iaf
+uv run src/main.py search 'impressionism AND paris NOT post'  # AND, OR, NOT, +word, -word, ( )
 uv run src/main.py stats                                 # crawl and index statistics
 uv run src/main.py tokens                                # tiktoken counts (~15 min)
 uv run python -m unittest discover -s tests -v           # extractor tests
@@ -39,6 +40,10 @@ Starts from the WikiArt artist lists in `SEEDS` (`src/crawler.py`). Ctrl+C stops
 
 - `idf = log10(N / df)`, N = documents;
 - `iaf = log10(A / af)`, A = artists: a word is specific when few artists use it.
+
+Words are optional by default (OR), as in Lucene. `AND` or `+word` makes a word required, `NOT` or
+`-word` excludes it, parentheses group words: `romanticism AND (shipwreck OR storm)`. Only documents
+that satisfy the query are ranked; excluded words do not change the score.
 
 ## Spark (`data/spark/`)
 
