@@ -1,7 +1,7 @@
-import html
 import re
 from urllib.parse import unquote
 
+from crawler import unescape
 from extractor import FIELDS as ARTWORK_FIELDS
 
 FIELDS = ["title", "infobox", "description", "birth_date", "birth_year", "birth_place", "death_date",
@@ -75,7 +75,7 @@ def plain(text):
     text = LINK.sub(r"\1", FILE.sub("", text))
     text = TAG.sub("", LINE_BREAK.sub(", ", text)).replace("'''", "").replace("''", "")
     # Entities such as &nbsp; are escaped twice in the dump: once for XML and once in the wikitext.
-    text = EMPTY_BRACKETS.sub("", html.unescape(text))
+    text = EMPTY_BRACKETS.sub("", unescape(text))
     return " ".join(text.split())
 
 
@@ -109,7 +109,7 @@ def abstract(lead):
 def parse_page(title, page):
     """One record from a <page> element of the dump; fields missing on the page stay empty."""
     match = TEXT.search(page)
-    text = NOISE.sub("", html.unescape(match[1]) if match else "")
+    text = NOISE.sub("", unescape(match[1]) if match else "")
     record = dict.fromkeys(FIELDS, "")
     record["title"] = title
     infobox = INFOBOX.search(text)

@@ -1,8 +1,7 @@
-import html
 import re
 from collections import Counter
 
-from crawler import DATA, IGNORED_HTML, read_records, record_line, write_lines
+from crawler import DATA, IGNORED_HTML, read_records, record_line, unescape, write_lines
 
 ARTWORKS = DATA.parent / "artworks.tsv"
 FIELDS = ["url", "title", "artist", "artist_wikipedia", "original_title", "date", "year_from", "year_to",
@@ -31,7 +30,7 @@ MARKUP = re.compile(r"<[^>]+>")
 
 def clean(fragment):
     """HTML fragment -> one line of text: tags are removed (<br> becomes a space), entities decoded."""
-    return " ".join(html.unescape(MARKUP.sub("", LINE_BREAK.sub(" ", fragment))).split())
+    return " ".join(unescape(MARKUP.sub("", LINE_BREAK.sub(" ", fragment))).split())
 
 
 def first(pattern, text):

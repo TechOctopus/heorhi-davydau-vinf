@@ -1,5 +1,4 @@
 import hashlib
-import html
 import json
 import logging
 import os
@@ -42,6 +41,37 @@ ARTIST_ITEM = re.compile(r"<li\b[^>]*>\s*<a\b[^>]*?\s+href\s*=\s*[\"']/en/([a-z0
                          r"(?:(?!</li>).)*?\b\d+\s+artworks?\b", re.I | re.S)
 # Artwork slugs may hold percent-encoded letters (p%C3%A8re-tanguy) and underscores (not_detected_212152).
 ARTWORK_SLUG = re.compile(r"(?:[a-z0-9_-]|%[0-9A-Fa-f]{2})+")
+# Character references: &#233; and &#xE9; by number, &eacute; by name.
+ENTITY = re.compile(r"&(?:#(\d+)|#[xX]([0-9A-Fa-f]+)|([A-Za-z][A-Za-z0-9]*));")
+# Named entities seen in WikiArt pages and Wikipedia articles; the Latin-1 names cover U+00A0..U+00FF in order.
+LATIN1 = ("nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 "
+          "sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc "
+          "Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve "
+          "Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc "
+          "atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve "
+          "oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml").split()
+ENTITIES = {name: chr(0xA0 + i) for i, name in enumerate(LATIN1)} | {name: chr(code) for name, code in [
+    ("quot", 34), ("amp", 38), ("apos", 39), ("lt", 60), ("gt", 62), ("OElig", 338), ("oelig", 339),
+    ("Scaron", 352), ("scaron", 353), ("Yuml", 376), ("fnof", 402), ("circ", 710), ("tilde", 732),
+    ("ensp", 8194), ("emsp", 8195), ("thinsp", 8201), ("hairsp", 8202), ("zwnj", 8204), ("zwj", 8205),
+    ("lrm", 8206), ("rlm", 8207), ("ndash", 8211), ("mdash", 8212), ("lsquo", 8216), ("rsquo", 8217),
+    ("sbquo", 8218), ("ldquo", 8220), ("rdquo", 8221), ("bdquo", 8222), ("dagger", 8224), ("Dagger", 8225),
+    ("bull", 8226), ("bullet", 8226), ("hellip", 8230), ("permil", 8240), ("prime", 8242), ("Prime", 8243),
+    ("lsaquo", 8249), ("rsaquo", 8250), ("euro", 8364), ("trade", 8482), ("larr", 8592), ("uarr", 8593),
+    ("rarr", 8594), ("darr", 8595), ("harr", 8596), ("minus", 8722), ("infin", 8734), ("asymp", 8776),
+    ("ne", 8800), ("le", 8804), ("ge", 8805), ("vellip", 8942)]}
+
+
+def unescape(text):
+    """Decode character references with our regex: "Caf&eacute; &amp; &#8220;Bar&#x201D;" -> 'Café & “Bar”'.
+    Unknown names and invalid numbers stay as they are."""
+    def character(match):
+        if match[3]:
+            return ENTITIES.get(match[3], match[0])
+        code = int(match[1]) if match[1] else int(match[2], 16)
+        return chr(code) if 0 < code <= 0x10FFFF and not 0xD800 <= code <= 0xDFFF else match[0]
+    return ENTITY.sub(character, text)
+
 LOG = logging.getLogger(__name__)
 
 
@@ -52,7 +82,7 @@ def now():
 def normalize_url(link, base, artists):
     """Keep only English artwork pages and text lists for the selected artists."""
     try:
-        url = urlsplit(urljoin(base, html.unescape(link).strip()))
+        url = urlsplit(urljoin(base, unescape(link).strip()))
         if (url.scheme not in {"http", "https"}
                 or url.hostname not in {"wikiart.org", "www.wikiart.org"}
                 or url.username or url.password or url.port or url.query):
@@ -86,7 +116,7 @@ def extract_artists(document):
 
 def page_title(document):
     match = TITLE.search(document)
-    return " ".join(html.unescape(match[1]).split()) if match else ""
+    return " ".join(unescape(match[1]).split()) if match else ""
 
 
 def atomic_write(path, content):
